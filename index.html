@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>제주 여행 다이어리</title>
+<style>
+  :root {
+    --sea: #1f7a8c;
+    --sea-dark: #145863;
+    --tangerine: #ee9b3a;
+    --bg: #f5f9f8;
+    --text: #2b3030;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 0 16px 60px;
+  }
+
+  header {
+    text-align: center;
+    padding: 40px 0 20px;
+  }
+
+  header h1 {
+    color: var(--sea-dark);
+    font-size: 1.8rem;
+    margin-bottom: 6px;
+  }
+
+  header p {
+    color: #5d7a7d;
+    font-size: 0.95rem;
+  }
+
+  .container {
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .card {
+    background: white;
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 2px 10px rgba(20,88,99,0.1);
+    margin-bottom: 24px;
+  }
+
+  .card h2 {
+    color: var(--sea-dark);
+    font-size: 1.1rem;
+    margin-bottom: 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 0.85rem;
+    color: #5d7a7d;
+    margin-bottom: 4px;
+  }
+
+  input, textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #d8e8e6;
+    border-radius: 8px;
+    margin-bottom: 14px;
+    font-size: 0.95rem;
+    font-family: inherit;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 70px;
+  }
+
+  .weather {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    font-size: 1.5rem;
+    cursor: pointer;
+  }
+
+  .weather span {
+    opacity: 0.35;
+  }
+
+  .weather span.active {
+    opacity: 1;
+  }
+
+  button {
+    width: 100%;
+    background: var(--sea-dark);
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+
+  button:hover { background: #0e3f47; }
+
+  .entry {
+    background: white;
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(20,88,99,0.08);
+    position: relative;
+  }
+
+  .entry .date {
+    color: var(--sea-dark);
+    font-weight: bold;
+    font-size: 0.95rem;
+  }
+
+  .entry .place {
+    display: inline-block;
+    background: #fde9d2;
+    color: #b56a17;
+    font-size: 0.78rem;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-left: 8px;
+  }
+
+  .entry .weather-icon {
+    margin-left: 8px;
+    font-size: 1rem;
+  }
+
+  .entry .memo {
+    margin-top: 8px;
+    font-size: 0.92rem;
+    color: #444;
+    white-space: pre-wrap;
+  }
+
+  .entry .delete {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    background: none;
+    border: none;
+    color: #9fb8b9;
+    width: auto;
+    padding: 0;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .empty {
+    text-align: center;
+    color: #8fa8a9;
+    padding: 30px 0;
+    font-size: 0.9rem;
+  }
+</style>
+</head>
+<body>
+
+  <header>
+    <h1>🍊 제주 여행 다이어리</h1>
+    <p>제주에서의 하루하루를 기록해보세요</p>
+  </header>
+
+  <div class="container">
+
+    <div class="card">
+      <h2>오늘의 기록 추가</h2>
+
+      <label for="date">날짜</label>
+      <input type="date" id="date">
+
+      <label for="place">방문한 장소</label>
+      <input type="text" id="place" placeholder="예: 협재해변, 성산일출봉">
+
+      <label>날씨</label>
+      <div class="weather" id="weather">
+        <span data-v="☀️">☀️</span>
+        <span data-v="⛅">⛅</span>
+        <span data-v="🌧️">🌧️</span>
+        <span data-v="💨">💨</span>
+      </div>
+
+      <label for="memo">오늘의 기록</label>
+      <textarea id="memo" placeholder="오늘 있었던 일, 느낀 점을 적어보세요"></textarea>
+
+      <button onclick="addEntry()">저장하기</button>
+    </div>
+
+    <div class="card">
+      <h2>지난 기록</h2>
+      <div id="entryList"></div>
+    </div>
+
+  </div>
+
+<script>
+  let weather = '';
+  const weatherEl = document.getElementById('weather');
+
+  weatherEl.addEventListener('click', (e) => {
+    if (e.target.dataset.v) {
+      weather = e.target.dataset.v;
+      [...weatherEl.children].forEach(s => s.classList.toggle('active', s === e.target));
+    }
+  });
+
+  function getEntries() {
+    return JSON.parse(localStorage.getItem('jejuEntries') || '[]');
+  }
+
+  function saveEntries(entries) {
+    localStorage.setItem('jejuEntries', JSON.stringify(entries));
+  }
+
+  function addEntry() {
+    const date = document.getElementById('date').value;
+    const place = document.getElementById('place').value;
+    const memo = document.getElementById('memo').value;
+
+    if (!date) {
+      alert('날짜를 선택해주세요.');
+      return;
+    }
+
+    const entries = getEntries();
+    entries.unshift({ date, place, weather, memo, id: Date.now() });
+    saveEntries(entries);
+
+    document.getElementById('date').value = '';
+    document.getElementById('place').value = '';
+    document.getElementById('memo').value = '';
+    weather = '';
+    [...weatherEl.children].forEach(s => s.classList.remove('active'));
+
+    renderEntries();
+  }
+
+  function deleteEntry(id) {
+    const entries = getEntries().filter(e => e.id !== id);
+    saveEntries(entries);
+    renderEntries();
+  }
+
+  function renderEntries() {
+    const entries = getEntries();
+    const list = document.getElementById('entryList');
+
+    if (entries.length === 0) {
+      list.innerHTML = '<div class="empty">아직 기록이 없어요. 첫 기록을 남겨보세요 🍊</div>';
+      return;
+    }
+
+    list.innerHTML = entries.map(e => `
+      <div class="entry">
+        <button class="delete" onclick="deleteEntry(${e.id})">삭제</button>
+        <span class="date">${e.date}</span>
+        ${e.place ? `<span class="place">${e.place}</span>` : ''}
+        ${e.weather ? `<span class="weather-icon">${e.weather}</span>` : ''}
+        ${e.memo ? `<div class="memo">${e.memo}</div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  renderEntries();
+</script>
+
+</body>
+</html>
